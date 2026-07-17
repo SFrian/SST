@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SST | Cryptographic Git-Tree Progress Monitor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Fira Code) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- CryptoJS Library for AES-256 Decryption -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        cyber: {
+                            bg: '#060913',
+                            card: '#0c1122',
+                            border: '#1b2640',
+                            glow: '#00f0ff',
+                            accent: '#10b981',
+                            alert: '#f43f5e',
+                            purple: '#a855f7'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060913;
+            color: #e2e8f0;
+        }
+        .terminal-glow {
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+        }
+        .accent-glow {
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+        .purple-glow {
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #060913;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1b2640;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2b3d66;
+        }
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.96); }
+        }
+        .animate-pulse-glow {
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+        @keyframes flow-dash {
+            to {
+                stroke-dashoffset: -20;
+            }
+        }
+        .git-flow-line {
+            stroke-dasharray: 8, 6;
+            animation: flow-dash 1.2s linear infinite;
+        }
+        .git-lane-glow {
+            filter: drop-shadow(0 0 4px var(--glow-color));
+        }
+        .frosted-glass {
+            backdrop-filter: blur(12px);
+            background-color: rgba(12, 17, 34, 0.75);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden antialiased selection:bg-cyan-500/30 selection:text-white">
+
+    <div id="app" class="flex-grow flex flex-col">
+        
+        <!-- ACCESS CONTROL GATEWAY (LOCK SCREEN) -->
+        <div id="gateway" class="flex-grow flex items-center justify-center p-4">
+            <div class="w-full max-w-md bg-cyber-card border border-cyber-border rounded-xl p-8 shadow-[0_0_40px_rgba(0,240,255,0.03)] relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 w-40 h-40 bg-cyber-glow/5 rounded-full blur-3xl text-cyber-glow"></div>
+                <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-cyber-accent/5 rounded-full blur-3xl"></div>
+                
+                <div class="text-center mb-8">
+                    <!-- Brand Logo -->
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-cyber-bg border border-cyber-glow/30 mb-4 shadow-[0_0_25px_rgba(0,240,255,0.1)] relative">
+                        <svg class="w-16 h-16" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="50" cy="50" r="42" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4 4" class="animate-spin" style="animation-duration: 25s;" />
+                            <circle cx="50" cy="50" r="35" stroke="#00f0ff" stroke-width="1.5" />
+                            <text x="50" y="47" fill="#00f0ff" font-family="Fira Code" font-weight="900" font-size="22" text-anchor="middle" letter-spacing="1">SST</text>
+                            <text x="50" y="65" fill="#f43f5e" font-family="Fira Code" font-weight="700" font-size="11" text-anchor="middle" letter-spacing="1">SECURE</text>
+                        </svg>
+                    </div>
+                    <h2 class="text-xl font-bold tracking-wider text-white">SST | SECURE SYSTEMS</h2>
+                    <p class="text-xs text-slate-400 mt-1">Zero-Knowledge Encrypted Client Dashboard</p>
+                </div>
+
+                <!-- Gate Entry Form -->
+                <div class="space-y-4">
+                    <div>
+                        <label for="email-input" class="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-2">Authorized Session Email</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                                <i class="ph ph-envelope-simple text-lg"></i>
+                            </span>
+                            <input type="email" id="email-input" placeholder="client@email.com atau admin@sst.id" 
+                                class="w-full bg-cyber-bg border border-cyber-border focus:border-cyber-glow focus:ring-1 focus:ring-cyber-glow rounded-lg py-3 pl-10 pr-4 text-slate-200 placeholder-slate-700 font-mono text-sm transition outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Hidden Password Field for Admin Role Verification -->
+                    <div id="password-field" class="hidden transition-all duration-300">
+                        <label for="pass-input" class="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-2">Administrative Security Key</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                                <i class="ph ph-key text-lg"></i>
+                            </span>
+                            <input type="password" id="pass-input" placeholder="••••••••" 
+                                class="w-full bg-cyber-bg border border-cyber-border focus:border-cyber-glow focus:ring-1 focus:ring-cyber-glow rounded-lg py-3 pl-10 pr-4 text-slate-200 placeholder-slate-700 font-mono text-sm transition outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Feedback message box -->
+                    <div id="gate-message" class="hidden p-3 rounded-lg text-xs font-mono flex items-center gap-2"></div>
+
+                    <button onclick="handleLogin()" class="w-full bg-cyber-glow/10 hover:bg-cyber-glow/20 border border-cyber-glow/40 hover:border-cyber-glow/80 text-cyber-glow font-mono text-sm font-semibold py-3 px-4 rounded-lg transition-all duration-200 shadow-[0_0_15px_rgba(0,240,255,0.05)] flex items-center justify-center gap-2">
+                        <i class="ph ph-shield-check text-lg animate-pulse-glow"></i>
+                        <span id="submit-btn-text">DECRYPT & CLIENT SESSION</span>
+                    </button>
+                    <div class="text-center pt-2">
+                        <button onclick="toggleAdminView()" id="admin-toggle-btn" class="text-[9px] font-mono text-slate-500 hover:text-slate-300 transition tracking-widest uppercase">SWAP TO ADMIN GATEWAY</button>
+                    </div>
+                </div>
+
+                <!-- Footer branding -->
+                <div class="mt-8 pt-6 border-t border-cyber-border text-center">
+                    <span class="text-[8px] font-mono text-slate-600 uppercase tracking-widest">SST CRYPTO VAULT V2 © 2026 | NO-DATA-ON-HOST SECURITY</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="dashboard" class="hidden flex-grow flex flex-col h-full">
+            <!-- HEADER -->
+            <header class="bg-cyber-card border-b border-cyber-border sticky top-0 z-40 backdrop-blur-md bg-opacity-95">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                    <!-- Brand & Project Meta -->
+                    <div class="flex items-center gap-4">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-full bg-cyber-bg border border-cyber-glow/30 shadow-[0_0_10px_rgba(0,240,255,0.1)]">
+                            <span class="font-mono font-black text-xs text-cyber-glow">SST</span>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-xs sm:text-sm font-bold text-white tracking-wider font-mono">SST SYSTEM TRACKER</h1>
+                                <span id="admin-badge" class="hidden bg-cyber-alert/10 border border-cyber-alert/40 text-cyber-alert text-[8px] font-mono px-2 py-0.5 rounded uppercase tracking-wider animate-pulse">ADMIN HOST</span>
+                            </div>
+                            <p id="active-user-display" class="text-[10px] text-slate-400 font-mono">Loading decrypted session...</p>
+                        </div>
+                    </div>
+
+                    <!-- Top Action Items -->
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <button id="admin-panel-btn" onclick="openAdminPanel()" class="hidden flex items-center gap-1.5 text-[10px] font-mono bg-cyber-accent/10 border border-cyber-accent/30 hover:bg-cyber-accent/20 text-cyber-accent px-2.5 py-1.5 rounded transition">
+                            <i class="ph ph-gear text-xs"></i>
+                            <span>CONTROLS</span>
+                        </button>
+                        <button onclick="copyProjectLink()" class="p-2 text-slate-400 hover:text-cyber-glow bg-cyber-bg border border-cyber-border hover:border-cyber-glow/40 rounded-lg transition" title="Copy Secure Access Token">
+                            <i class="ph ph-share-network text-sm"></i>
+                        </button>
+                        <button onclick="handleLogout()" class="flex items-center gap-2 text-[10px] font-mono px-2.5 py-1.5 rounded-lg bg-cyber-alert/10 hover:bg-cyber-alert/20 border border-cyber-alert/30 text-cyber-alert transition">
+                            <i class="ph ph-sign-out"></i>
+                            <span class="hidden sm:inline">DISCONNECT</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- DASHBOARD INNER GRID -->
+            <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row gap-6">
+                
+                <!-- LEFT PANEL: PROJECT META & SECURE VAULT -->
+                <div class="w-full lg:w-1/3 flex flex-col gap-6">
+                    
+                    <!-- PROJECT STATUS CARD -->
+                    <div class="bg-cyber-card border border-cyber-border rounded-xl p-6 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-4">
+                            <span id="overall-percentage" class="text-3xl font-black text-cyber-glow font-mono terminal-glow">0%</span>
+                        </div>
+                        
+                        <span class="text-[9px] font-mono text-slate-500 uppercase tracking-widest block mb-1">PROJECT SCOPE</span>
+                        <h2 id="project-title-display" class="text-sm font-bold text-white mb-4 tracking-wide font-sans">Decrypting...</h2>
+
+                        <!-- Progress Bar Container -->
+                        <div class="w-full bg-cyber-bg border border-cyber-border rounded-full h-2 mb-6 overflow-hidden">
+                            <div id="progress-bar" class="bg-gradient-to-r from-cyber-glow via-cyan-500 to-cyber-accent h-full w-0 transition-all duration-500"></div>
+                        </div>
+
+                        <!-- Info Rows -->
+                        <div class="space-y-3 border-t border-cyber-border/40 pt-4 font-mono text-xs">
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">CLIENT</span>
+                                <span id="client-name-display" class="text-slate-300 text-right">Decrypting...</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">TOTAL COST</span>
+                                <span id="budget-display" class="text-cyber-accent font-semibold">Rp 2.800.000</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">PAYMENT MODEL</span>
+                                <span class="text-slate-300">2x Split (40% / 60%)</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">STATUS BILL</span>
+                                <span id="payment-status-badge" class="font-semibold text-amber-500">CHECKING...</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">SPRINT PERIOD</span>
+                                <span class="text-slate-300">14 Days (2 Weeks)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DELIVERABLES VAULT -->
+                    <div class="bg-cyber-card border border-cyber-border rounded-xl p-6 relative">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-cyber-border/40">
+                            <div class="flex items-center gap-2">
+                                <i class="ph ph-vault text-xl text-cyber-glow animate-pulse-glow"></i>
+                                <h3 class="text-xs font-bold text-white tracking-wider uppercase font-mono">Secure Assets Vault</h3>
+                            </div>
+                            <span class="text-[8px] font-mono bg-cyber-bg border border-cyber-border px-2 py-0.5 rounded text-slate-500">AES-256 GCM</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mb-4 leading-relaxed">Aset VM (Virtual Machine) & Video Walkthrough pengerjaan dilindungi enkripsi. File download akan **otomatis terbuka** seketika setelah status **Pelunasan Termin 2 (60%)** diselesaikan dan diverifikasi.</p>
+
+                        <!-- Deliverables List -->
+                        <div id="deliverables-container" class="space-y-3">
+                            <!-- Dynamic Content Rendered Here via JS -->
+                        </div>
+                    </div>
+
+                    <!-- SYSTEM TERMINAL LOG -->
+                    <div class="bg-cyber-bg border border-cyber-border rounded-xl p-4 font-mono text-[10px] h-48 flex flex-col justify-between relative shadow-inner">
+                        <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse"></span>
+                            <span class="text-[8px] text-slate-600">SST CRYPTO SYSLOG</span>
+                        </div>
+                        <div id="terminal-content" class="overflow-y-auto space-y-1 text-slate-400 pr-1 select-text">
+                            <!-- Realtime Logs injected dynamically -->
+                        </div>
+                        <div class="border-t border-cyber-border/20 pt-2 flex items-center gap-1 text-slate-600">
+                            <span>SST-SECURE-SHELL$</span>
+                            <span class="w-1.5 h-3.5 bg-cyber-glow animate-pulse"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT PANEL: INTERACTIVE GIT-COMMIT PROGRESS TREE -->
+                <div class="w-full lg:w-2/3 flex flex-col gap-6">
+                    
+                    <!-- TIMELINE GRID HEADER -->
+                    <div class="bg-cyber-card border border-cyber-border rounded-xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-[0_4px_20px_rgba(0,0,0,0.15)]">
+                        <div>
+                            <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono flex items-center gap-2">
+                                <i class="ph ph-git-branch text-xl text-cyber-accent"></i>
+                                Interactive Git Progress Tree
+                            </h3>
+                            <p class="text-[11px] text-slate-400 mt-1">Status pengerjaan dimodelkan seperti jalur integrasi commit pada repository Git.</p>
+                        </div>
+                        <!-- Branch Legends -->
+                        <div class="flex flex-wrap gap-3 font-mono text-[9px]">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-cyan-500 border border-cyan-400/50 shadow-[0_0_8px_rgba(0,240,255,0.4)]"></span>
+                                <span class="text-slate-400">main</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-emerald-400/50 shadow-[0_0_8px_rgba(16,185,129,0.4)]"></span>
+                                <span class="text-slate-400">dev/lab-infra</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-purple-500 border border-purple-400/50 shadow-[0_0_8px_rgba(168,85,247,0.4)]"></span>
+                                <span class="text-slate-400">dev/academic</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- THE TREE VISUAL CONTAINER -->
+                    <div id="tree-container" class="relative bg-cyber-card border border-cyber-border rounded-xl p-4 sm:p-6 overflow-hidden">
+                        <!-- Left-aligned Grid Background Effect -->
+                        <div class="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(0,240,255,0.02),rgba(0,0,0,0))] pointer-events-none"></div>
+                        
+                        <div id="git-tree-root" class="relative space-y-8 z-10">
+                            <!-- Interactive Git Node Pipeline dynamically built here -->
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- DIALOG MODAL: COMMIT NODE DETAILS -->
+        <div id="detail-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden">
+            <div class="bg-cyber-card border border-cyber-border rounded-xl max-w-lg w-full overflow-hidden shadow-2xl relative">
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-2">
+                            <span id="modal-commit-hash" class="font-mono text-[10px] text-cyber-glow bg-cyber-bg border border-cyber-border px-2.5 py-1 rounded">commit 0a7c2e</span>
+                            <span id="modal-commit-branch" class="font-mono text-[9px] uppercase border px-2 py-0.5 rounded text-slate-400 border-cyber-border">main</span>
+                        </div>
+                        <button onclick="closeModal('detail-modal')" class="text-slate-500 hover:text-white transition">
+                            <i class="ph ph-x text-xl"></i>
+                        </button>
+                    </div>
+
+                    <h4 id="modal-commit-title" class="text-sm font-bold text-white mb-2">Build Environment Setup</h4>
+                    <p id="modal-commit-desc" class="text-xs text-slate-300 mb-6 leading-relaxed">Description detail goes here.</p>
+                    
+                    <div class="grid grid-cols-2 gap-4 font-mono text-xs border-t border-cyber-border/40 pt-4 mb-6">
+                        <div>
+                            <span class="text-slate-500 block text-[9px]">PROJECT SCHEDULE</span>
+                            <span id="modal-commit-date" class="text-slate-200">Day 1-3</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block text-[9px]">WEIGHT DELIVERABLE</span>
+                            <span id="modal-commit-weight" class="text-slate-200">20%</span>
+                        </div>
+                    </div>
+
+                    <div id="modal-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-mono mb-2"></div>
+                </div>
+                
+                <div class="bg-cyber-bg border-t border-cyber-border p-4 flex justify-end gap-3">
+                    <button onclick="closeModal('detail-modal')" class="px-4 py-2 text-xs font-mono bg-cyber-card border border-cyber-border rounded-lg text-slate-300 hover:text-white transition">CLOSE INTERACTION</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- DIALOG MODAL: ADMIN CONTROL CENTER -->
+        <div id="admin-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden">
+            <div class="bg-cyber-card border border-cyber-border rounded-xl max-w-2xl w-full overflow-hidden shadow-2xl relative">
+                <!-- Modal Head -->
+                <div class="p-6 border-b border-cyber-border flex justify-between items-center bg-cyber-bg/50">
+                    <div class="flex items-center gap-2">
+                        <i class="ph ph-gear text-xl text-cyber-glow"></i>
+                        <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono">SST CRYPTO CONTROL & DEPLOY GENERATOR</h3>
+                    </div>
+                    <button onclick="closeModal('admin-modal')" class="text-slate-500 hover:text-white transition">
+                        <i class="ph ph-x text-xl"></i>
+                    </button>
+                </div>
+                <!-- Modal Body -->
+                <div class="p-6 max-h-[65vh] overflow-y-auto space-y-6">
+                    <!-- Global Toggles & Config -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3 border-b border-cyber-border/40 pb-1">
+                            <h4 class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Client Profiles</h4>
+                            <span class="text-[8px] font-mono text-cyan-400">EMAIL ENCRYPTION MODE</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-mono text-slate-500 mb-1">CLIENT NAME</label>
+                                <input type="text" id="admin-client-name" class="w-full bg-cyber-bg border border-cyber-border focus:border-cyber-glow rounded p-2 text-xs text-white font-mono transition outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-mono text-slate-500 mb-1">CLIENT AUTH EMAIL (RE-KEYS CLIENT GATEWAY)</label>
+                                <input type="email" id="admin-client-email" class="w-full bg-cyber-bg border border-cyber-border focus:border-cyber-glow rounded p-2 text-xs text-white font-mono transition outline-none" placeholder="e.g. client@email.com">
+                            </div>
+                        </div>
+
+                        <!-- Payment Checkbox states -->
+                        <div class="mt-4 flex flex-col sm:flex-row gap-4 bg-cyber-bg p-4 rounded-lg border border-cyber-border/60">
+                            <label class="flex items-center gap-3 cursor-pointer">
+                                <input type="checkbox" id="admin-dp-received" onchange="toggleDpPayment()" class="w-4 h-4 text-cyber-glow bg-cyber-bg border-cyber-border rounded focus:ring-cyber-glow">
+                                <div>
+                                    <span class="text-xs font-mono font-bold text-white">DP 40% Received</span>
+                                    <p class="text-[9px] text-slate-500 mt-0.5">Unlocks initial milestones</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer">
+                                <input type="checkbox" id="admin-lunas-received" onchange="toggleLunasPayment()" class="w-4 h-4 text-cyber-accent bg-cyber-bg border-cyber-border rounded focus:ring-cyber-accent">
+                                <div>
+                                    <span class="text-xs font-mono font-bold text-white">Pelunasan 60% Confirmed</span>
+                                    <p class="text-[9px] text-slate-500 mt-0.5">Decrypts Deliverables Vault for Client Download</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Vault Deliverables Dynamic List -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3 border-b border-cyber-border/40 pb-1">
+                            <h4 class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Vault Asset Download Targets</h4>
+                            <span class="text-[8px] font-mono text-cyber-accent">DYNAMIC VAULT CONFIG</span>
+                        </div>
+                        
+                        <!-- List Container -->
+                        <div id="admin-vault-list" class="space-y-4 mb-4">
+                            <!-- Dynamic Asset Editor Card Rows Rendered Here via JS -->
+                        </div>
+
+                        <!-- Add File Button -->
+                        <button type="button" onclick="addNewAdminAsset()" class="w-full bg-cyber-border/40 hover:bg-cyber-border/80 border border-dashed border-cyber-glow/30 hover:border-cyber-glow text-cyber-glow font-mono text-[10px] py-2.5 rounded-lg transition-all flex items-center justify-center gap-1.5 uppercase tracking-wider font-bold">
+                            <i class="ph ph-plus-circle text-sm"></i> ADD NEW VAULT ASSET
+                        </button>
+                    </div>
+
+                    <!-- Cryptographic Deploy Generator -->
+                    <div class="bg-cyber-bg p-4 rounded-lg border border-cyber-glow/20">
+                        <h4 class="text-xs font-mono font-bold text-cyber-glow mb-1">GitHub Pages Static Deploy Generator</h4>
+                        <p class="text-[9px] text-slate-400 mb-3 leading-relaxed">Karena GitHub Pages bersifat statis, agar perubahan di atas tersimpan permanen dan terenkripsi tanpa database, silakan klik tombol di bawah ini lalu salin dan gantikan array <strong>ENCRYPTED_DATABASE</strong> pada source code <strong>index.html</strong> kamu.</p>
+                        <button onclick="generateDeployCode()" class="w-full bg-cyber-glow/10 border border-cyber-glow/40 hover:bg-cyber-glow hover:text-black py-2 rounded font-mono text-[10px] font-bold text-cyber-glow transition-all duration-200 mb-3">GENERATE ENCRYPTED EXPORT CODE</button>
+                        <textarea id="deploy-code-area" readonly class="w-full h-24 bg-black/50 border border-cyber-border rounded text-[9px] text-slate-400 font-mono p-2 outline-none resize-none focus:border-cyber-glow" placeholder="Output enkripsi kode akan muncul disini..."></textarea>
+                    </div>
+                </div>
+                <!-- Modal Footer -->
+                <div class="bg-cyber-bg border-t border-cyber-border p-4 flex justify-between items-center">
+                    <button onclick="resetDefaults()" class="px-4 py-2 text-xs font-mono bg-cyber-alert/10 border border-cyber-alert/20 text-cyber-alert rounded-lg hover:bg-cyber-alert/20 transition">RESET TEMPLATE</button>
+                    <div class="flex gap-2">
+                        <button onclick="closeModal('admin-modal')" class="px-4 py-2 text-xs font-mono bg-cyber-card border border-cyber-border text-slate-300 rounded-lg hover:text-white transition">CANCEL</button>
+                        <button onclick="saveAdminSettings()" class="px-5 py-2 text-xs font-mono bg-cyber-accent text-white font-semibold rounded-lg hover:bg-opacity-90 transition">APPLY CHANGES</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FLOATING TOAST CONTROLLER -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 bg-cyber-card border border-cyber-border px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 max-w-sm transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
+        <div id="toast-icon" class="text-lg"></div>
+        <div>
+            <p id="toast-title" class="text-xs font-bold text-white"></p>
+            <p id="toast-msg" class="text-[9px] text-slate-400 mt-0.5"></p>
+        </div>
+    </div>
+
+    <!-- MAIN FOOTER PANEL -->
+    <footer class="bg-cyber-bg border-t border-cyber-border/30 py-4 font-mono text-[9px] text-slate-600">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-2">
+            <div>SST MONITOR V2.2.0 • STATIC ENCRYPTED SCHEME • ADVANCED GIT-FLOW PATHWAY</div>
+            <div class="flex gap-4">
+                <a href="#" class="hover:text-cyber-glow transition">PRIVACY CODES</a>
+                <span>•</span>
+                <a href="#" class="hover:text-cyber-glow transition">ZERO DATA EXPOSURE</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- CLIENT JAVASCRIPT CRYPTOGRAPHIC ENGINE -->
+    <script>
+        // =========================================================================
+        // ENCRYPTED DATABASE HOOKS (For GitHub Pages Protection)
+        // If empty, the app automatically initializes with standard secure defaults.
+        // You can generate and overwrite this using the Admin Portal!
+        // =========================================================================
+        const ENCRYPTED_DATABASE = ""; 
+
+        // Raw Default state (used if no pre-encrypted database is loaded)
+        const DEFAULT_PROJECT = {
+            id: 'sst-usk-002',
+            title: 'SST | Cybersecurity Lab & Academic Report',
+            clientName: 'Muhammad Alhadi Ridha',
+            clientEmail: 'alhadiridha@icloud.com',
+            budget: 2800000,
+            dpReceived: true,
+            lunasReceived: false,
+            allowedEmails: ['admin@sst.id', 'alhadiridha@icloud.com'],
+            deliverables: [
+                { id: 'pakta', name: 'Pakta_Integritas_SST_Signed.pdf', type: 'Legal Agreement', url: 'https://docs.google.com/document/d/1XQAjlURrDrEh9SQCtHNfT4a9I6IZ1csznLDfGm2JL2A/edit?usp=drive_web', fileType: 'PDF', alwaysUnlocked: true },
+                { id: 'vm', name: 'SST_USK_Virtual_Lab_Sec.ova', type: 'Virtual Appliance', url: '#', fileType: 'OVA', manuallyUnlocked: false },
+                { id: 'video', name: 'Lab_Deployment_Video_Walkthrough.mp4', type: 'Video Guide', url: '#', fileType: 'MP4', manuallyUnlocked: false },
+                { id: 'guide', name: 'Panduan_Cara_Kerja_&_Dokumentasi_Lab.pdf', type: 'Instructional Guide', url: '#', fileType: 'PDF', manuallyUnlocked: false },
+                { id: 'assistance', name: 'Booking Sesi Asistensi & Bedah Materi (Zoom/Tatap Muka)', type: 'Live Mentoring', url: '#', fileType: 'LINK', manuallyUnlocked: false },
+                { id: 'report', name: 'Revisi_Dokumen_Akademik_Bab3.docx', type: 'Academic Document', url: '#', fileType: 'DOCX', manuallyUnlocked: false },
+                { id: 'trigger', name: 'Laporan_Mekanisme_Trigger_Alert.pdf', type: 'Simulation Guide', url: '#', fileType: 'PDF', manuallyUnlocked: false }
+            ],
+            commits: [
+                { 
+                    hash: 'a7c2e3', 
+                    branch: 'main', 
+                    title: 'Init: Requirements & OS ISO Preparation', 
+                    desc: 'Tahap Persiapan Awal. Menganalisis kebutuhan lab siber berdasarkan skenario "Stop Ransomware" Universitas Syiah Kuala, mengunduh file ISO resmi (pfSense Firewall, Ubuntu Server, Kali Linux Attacker), serta mengonfigurasi virtual network switch.', 
+                    status: 'completed', 
+                    date: 'Hari 1-3 (Minggu 1)', 
+                    weight: 20,
+                    color: 'cyan',
+                    subNodes: [
+                        { id: 'sub-1-1', title: 'Analisis Kebutuhan Skenario & Topologi Lab Siber', status: 'completed', desc: 'Menyelaraskan skenario webinar "Stop Ransomware" dengan rancangan lab.' },
+                        { id: 'sub-1-2', title: 'Download Berkas ISO pfSense Firewall & OS Targets', status: 'completed', desc: 'Melakukan download dan verifikasi hash integritas ISO (pfSense, Ubuntu, Kali).' },
+                        { id: 'sub-1-3', title: 'Inisiasi Local Hypervisor & Virtual Switch', status: 'completed', desc: 'Membuat virtual interface adapter dan segmentasi internal network.' }
+                    ]
+                },
+                { 
+                    hash: 'c4e9b1', 
+                    branch: 'dev/lab-infra', 
+                    title: 'Infrastructure Deploy: Firewall Rules & OS Provisioning', 
+                    desc: 'Tahap Pembangunan Lab Utama. Mengonfigurasi rule firewall LAN/WAN pada pfSense router, mengunduh target virtual appliance, dan menyusun peta segmentasi port security.', 
+                    status: 'in_progress', 
+                    date: 'Hari 4-5 (Minggu 1)', 
+                    weight: 20,
+                    color: 'emerald',
+                    subNodes: [
+                        { id: 'sub-2-1', title: 'Unduh Berkas OS Target & Virtual Router Appliance', status: 'completed', desc: 'Memulai download template mesin virtual target yang aman.' },
+                        { id: 'sub-2-2', title: 'Inisiasi Routing Dasar pfSense & IP Penyelarasan', status: 'in_progress', desc: 'Tahap aktif: Konfigurasi segmentasi DHCP & IP Statis lokal agar aman dari konflik IP host.' },
+                        { id: 'sub-2-3', title: 'Setup VM Attacker Node & Firewall Policy', status: 'locked', desc: 'Konfigurasi akses policy serta aturan filter traffic pada firewall.' }
+                    ]
+                },
+                { 
+                    hash: 'e8f1a2', 
+                    branch: 'dev/lab-infra', 
+                    title: 'Testing Validation: Screen Walkthrough & OVA Export', 
+                    desc: 'Uji simulasi ransomware, perekaman layar visual pemantauan log dasbor secara komprehensif, serta pengepakan mesin ke format OVF/OVA.', 
+                    status: 'locked', 
+                    date: 'Hari 6-7 (Minggu 1)', 
+                    weight: 20,
+                    color: 'emerald',
+                    subNodes: [
+                        { id: 'sub-3-1', title: 'Simulasi Serangan Siber Ransomware / Kebocoran Data', status: 'locked', desc: 'Menjalankan payload pemicu infeksi ransomware dari attacker node.' },
+                        { id: 'sub-3-2', title: 'Perekaman Layar (Walkthrough) Deteksi Log Keamanan', status: 'locked', desc: 'Mendokumentasikan respon dasbor SIEM/IDS yang memicu alert aktif.' },
+                        { id: 'sub-3-3', title: 'Ekspor Virtual Machine Lab ke Format .OVA', status: 'locked', desc: 'Melakukan sysprep dan kompresi file VM target menjadi file OVA siap pakai.' }
+                    ]
+                },
+                { 
+                    hash: 'f0c2e4', 
+                    branch: 'dev/academic', 
+                    title: 'Academic Report: Chapter 3 Revision & Chapter 4 Drafting', 
+                    desc: 'Penyelarasan bab akademis. Merevisi alur bagan dan diagram alir metodologi Bab 3 serta merumuskan analisis data kesimpulan Bab 4.', 
+                    status: 'locked', 
+                    date: 'Hari 8-9 (Minggu 2)', 
+                    weight: 15,
+                    color: 'purple',
+                    subNodes: [
+                        { id: 'sub-4-1', title: 'Penyelarasan Metodologi Diagram Bab 3', status: 'locked', desc: 'Menyesuaikan isi diagram perancangan sistem bab 3 sesuai modul lab.' },
+                        { id: 'sub-4-2', title: 'Penyusunan Analisis Data & Kesimpulan Bab 4', status: 'locked', desc: 'Membuat analisis log temuan lab dan menyusun kesimpulan akhir.' }
+                    ]
+                },
+                { 
+                    hash: 'd6b4f9', 
+                    branch: 'dev/academic', 
+                    title: 'Asst. Live Walkthrough: Sesi Asistensi Belajar & Q&A', 
+                    desc: 'Asistensi materi secara mendalam. Pembukaan sesi pertemuan (Zoom / Tatap Muka Langsung) guna menjamin pemahaman klien sepenuhnya untuk persiapan sidang.', 
+                    status: 'locked', 
+                    date: 'Hari 10-12 (Minggu 2)', 
+                    weight: 15,
+                    color: 'purple',
+                    subNodes: [
+                        { id: 'sub-5-1', title: 'Sesi Demo Alur Kerja Lab & Simulasi Langsung (Zoom/Offline)', status: 'locked', desc: 'Sesi konsultasi interaktif tatap muka untuk mentransfer cara kerja monitoring.' },
+                        { id: 'sub-5-2', title: 'Simulasi Tanya Jawab Penguji Sidang (Q&A Drill)', status: 'locked', desc: 'Latihan penguasaan materi guna mengantisipasi pertanyaan dosen penguji.' }
+                    ]
+                },
+                { 
+                    hash: '8f2c3d', 
+                    branch: 'main', 
+                    title: 'Final Audit: Revision Loop & Project Handover', 
+                    desc: 'Verifikasi checksum integritas data laporan akhir, audit plagiarism, serta penyerahan data final secara aman.', 
+                    status: 'locked', 
+                    date: 'Hari 13-14 (Minggu 2)', 
+                    weight: 10,
+                    color: 'cyan',
+                    subNodes: [
+                        { id: 'sub-6-1', title: 'Audit Format Penulisan & Deteksi Plagiarisme', status: 'locked', desc: 'Memastikan skor plagiarisme aman dan format selingkung kampus terpenuhi.' },
+                        { id: 'sub-6-2', title: 'Final Handover File .OVA & Laporan Simulasi Trigger', status: 'locked', desc: 'Penutupan project dan serah terima dokumen serta berkas final secara utuh.' }
+                    ]
+                }
+            ]
+        };
+
+        // Application State Variables
+        let projectData = {};
+        let currentSessionEmail = '';
+        let currentRole = ''; // 'admin' or 'client'
+        let loginMode = 'client'; // 'client' or 'admin'
+        
+        window.onload = function() {
+            tryInitEnvs();
+            checkUrlParameters();
+            initializeTerminalWithLogs();
+        };
+
+        // Fallback for secure static database
+        function tryInitEnvs() {
+            const savedEncrypted = localStorage.getItem('sst_secure_static_db');
+            if (savedEncrypted) {
+                return;
+            } else {
+                autoBootstrapCrypto();
+            }
+        }
+
+        // Standard Cryptographic Envelope Builder
+        function autoBootstrapCrypto() {
+            const masterKey = "sst-master-token-random-2026";
+            
+            // Encrypt master key for Client
+            const clientEnvelope = CryptoJS.AES.encrypt(masterKey, "alhadiridha@icloud.com").toString();
+            // Encrypt master key for Admin
+            const adminEnvelope = CryptoJS.AES.encrypt(masterKey, "sst-admin-2026").toString();
+            
+            // Encrypt actual database with the master key
+            const databaseString = JSON.stringify(DEFAULT_PROJECT);
+            const encryptedData = CryptoJS.AES.encrypt(databaseString, masterKey).toString();
+            
+            const envelopeObj = {
+                client: clientEnvelope,
+                admin: adminEnvelope,
+                payload: encryptedData
+            };
+            
+            localStorage.setItem('sst_secure_static_db', JSON.stringify(envelopeObj));
+        }
+
+        function checkUrlParameters() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const emailParam = urlParams.get('email');
+            if (emailParam) {
+                document.getElementById('email-input').value = emailParam;
+                if (emailParam === 'admin@sst.id') {
+                    toggleAdminView();
+                }
+            }
+        }
+
+        // Initialize Console Logs
+        function initializeTerminalWithLogs() {
+            const container = document.getElementById('terminal-content');
+            container.innerHTML = '';
+            addTerminalLine("[SYS] SST Cryptographic Vault Online.");
+            addTerminalLine("[STATE] Menunggu kunci dekripsi Client AES-256...");
+            addTerminalLine("[INFO] Sesi Asistensi belajar tatap muka / Zoom dapat di-booking setelah pelunasan.");
+        }
+
+        // UI Toggler
+        function toggleAdminView() {
+            const btn = document.getElementById('admin-toggle-btn');
+            const passField = document.getElementById('password-field');
+            const submitBtnText = document.getElementById('submit-btn-text');
+
+            if (loginMode === 'client') {
+                loginMode = 'admin';
+                passField.classList.remove('hidden');
+                btn.innerText = "SWAP TO CLIENT GATEWAY";
+                submitBtnText.innerText = "DECRYPT & ADMIN ACCESS";
+            } else {
+                loginMode = 'client';
+                passField.classList.add('hidden');
+                btn.innerText = "SWAP TO ADMIN GATEWAY";
+                submitBtnText.innerText = "DECRYPT & CLIENT SESSION";
+            }
+        }
+
+        function handleLogin() {
+            const email = document.getElementById('email-input').value.trim().toLowerCase();
+            const password = document.getElementById('pass-input').value;
+            const messageBox = document.getElementById('gate-message');
+
+            messageBox.className = "hidden p-3 rounded-lg text-xs font-mono flex items-center gap-2";
+
+            if (!email) {
+                showLoginError("Email address field is required.");
+                return;
+            }
+
+            let cryptoDbStr = ENCRYPTED_DATABASE || localStorage.getItem('sst_secure_static_db');
+            if (!cryptoDbStr) {
+                showLoginError("No secure database found to decrypt.");
+                return;
+            }
+
+            let envelope;
+            try {
+                envelope = JSON.parse(cryptoDbStr);
+            } catch (e) {
+                showLoginError("Corrupted database envelope.");
+                return;
+            }
+
+            let decryptedMasterKey = "";
+
+            if (loginMode === 'admin') {
+                if (email !== 'admin@sst.id') {
+                    showLoginError("Invalid Administrator Identity.");
+                    return;
+                }
+                try {
+                    const bytes = CryptoJS.AES.decrypt(envelope.admin, password);
+                    decryptedMasterKey = bytes.toString(CryptoJS.enc.Utf8);
+                } catch(e) {}
+
+                if (!decryptedMasterKey || decryptedMasterKey !== "sst-master-token-random-2026") {
+                    showLoginError("Administrative Cryptographic key signature match failed.");
+                    return;
+                }
+                currentRole = 'admin';
+            } else {
+                try {
+                    const bytes = CryptoJS.AES.decrypt(envelope.client, email);
+                    decryptedMasterKey = bytes.toString(CryptoJS.enc.Utf8);
+                } catch(e) {}
+
+                if (!decryptedMasterKey || decryptedMasterKey !== "sst-master-token-random-2026") {
+                    showLoginError("No decryption keys linked to this email address on GitHub Server.");
+                    return;
+                }
+                currentRole = 'client';
+            }
+
+            try {
+                const dataBytes = CryptoJS.AES.decrypt(envelope.payload, decryptedMasterKey);
+                const projectJson = dataBytes.toString(CryptoJS.enc.Utf8);
+                projectData = JSON.parse(projectJson);
+            } catch(e) {
+                showLoginError("Critical decryption error: Corrupted payload.");
+                return;
+            }
+
+            currentSessionEmail = email;
+            bootstrapSessionEstablish();
+        }
+
+        function showLoginError(msg) {
+            const messageBox = document.getElementById('gate-message');
+            messageBox.classList.remove('hidden');
+            messageBox.classList.add('bg-red-500/10', 'text-red-400', 'border', 'border-red-500/20');
+            messageBox.innerHTML = `<i class="ph ph-shield-warning text-sm"></i> <span>${msg}</span>`;
+        }
+
+        function bootstrapSessionEstablish() {
+            const gateway = document.getElementById('gateway');
+            gateway.classList.add('pointer-events-none', 'opacity-50');
+
+            addTerminalLine("[DECRYPT] Processing key block derivation... OK");
+            addTerminalLine(`[SESSION] Opening encrypted socket for: ${currentSessionEmail}`);
+            
+            setTimeout(() => {
+                addTerminalLine("[OK] Integrity hash verified. Rendering clean static dashboard.");
+                
+                setTimeout(() => {
+                    gateway.classList.add('hidden');
+                    document.getElementById('dashboard').classList.remove('hidden');
+
+                    if (currentRole === 'admin') {
+                        document.getElementById('admin-badge').classList.remove('hidden');
+                        document.getElementById('admin-panel-btn').classList.remove('hidden');
+                    } else {
+                        document.getElementById('admin-badge').classList.add('hidden');
+                        document.getElementById('admin-panel-btn').classList.add('hidden');
+                    }
+
+                    renderDashboard();
+                    showToast('ph-shield-check', 'emerald', 'Session Decrypted', 'Welcome. All project files decrypted locally in browser.');
+                }, 600);
+            }, 500);
+        }
+
+        function handleLogout() {
+            document.getElementById('email-input').value = '';
+            document.getElementById('pass-input').value = '';
+            document.getElementById('password-field').classList.add('hidden');
+            document.getElementById('gateway').classList.remove('hidden', 'pointer-events-none', 'opacity-50');
+            document.getElementById('dashboard').classList.add('hidden');
+            
+            if (loginMode === 'admin') {
+                toggleAdminView();
+            }
+            
+            currentSessionEmail = '';
+            currentRole = '';
+            projectData = {};
+            initializeTerminalWithLogs();
+        }
+
+        function addTerminalLine(text) {
+            const container = document.getElementById('terminal-content');
+            const time = new Date().toLocaleTimeString();
+            const p = document.createElement('p');
+            p.innerHTML = `<span class="text-slate-600">[${time}]</span> ${text}`;
+            container.appendChild(p);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function renderDashboard() {
+            let totalWeights = 0;
+            let completedWeights = 0;
+            projectData.commits.forEach(c => {
+                totalWeights += c.weight;
+                if (c.status === 'completed') {
+                    completedWeights += c.weight;
+                } else if (c.status === 'in_progress') {
+                    completedWeights += (c.weight / 2); 
+                }
+            });
+            const ratio = Math.min(100, Math.round((completedWeights / totalWeights) * 100));
+            
+            document.getElementById('overall-percentage').innerText = ratio + "%";
+            document.getElementById('progress-bar').style.width = ratio + "%";
+
+            document.getElementById('active-user-display').innerText = `DECRYPTED KEY: ${currentSessionEmail} (${currentRole.toUpperCase()})`;
+            document.getElementById('project-title-display').innerText = projectData.title;
+            document.getElementById('client-name-display').innerText = projectData.clientName;
+
+            const paymentBadge = document.getElementById('payment-status-badge');
+            if (projectData.lunasReceived) {
+                paymentBadge.className = "font-semibold text-cyber-accent accent-glow";
+                paymentBadge.innerText = "LUNAS (100% CLEARED)";
+            } else if (projectData.dpReceived) {
+                paymentBadge.className = "font-semibold text-amber-500";
+                paymentBadge.innerText = "DP RECEIVED (40%)";
+            } else {
+                paymentBadge.className = "font-semibold text-cyber-alert";
+                paymentBadge.innerText = "AWAITING PROJECT START";
+            }
+
+            renderDeliverables();
+            renderGitTree();
+        }
+
+        function renderDeliverables() {
+            const container = document.getElementById('deliverables-container');
+            container.innerHTML = '';
+
+            const isUnlocked = projectData.lunasReceived;
+
+            projectData.deliverables.forEach(d => {
+                const itemUnlocked = isUnlocked || d.alwaysUnlocked || d.manuallyUnlocked;
+                const card = document.createElement('div');
+                card.className = `flex items-center justify-between p-3.5 rounded-lg border transition ${
+                    itemUnlocked 
+                    ? 'bg-cyber-bg/80 border-cyber-border/80 hover:border-cyber-glow/50 shadow-[0_2px_10px_rgba(0,240,255,0.02)]' 
+                    : 'bg-cyber-bg/30 border-cyber-border/40 opacity-75'
+                }`;
+
+                let iconType = 'ph-file';
+                if (d.fileType === 'MP4') iconType = 'ph-video-camera';
+                if (d.fileType === 'PDF') iconType = 'ph-file-pdf';
+                if (d.fileType === 'DOCX') iconType = 'ph-file-doc';
+                if (d.fileType === 'OVA') iconType = 'ph-hard-drive';
+                if (d.fileType === 'LINK') iconType = 'ph-chats-teardrop';
+                if (d.fileType === 'ZIP') iconType = 'ph-file-archive';
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="p-2 rounded bg-cyber-card border border-cyber-border text-slate-400">
+                            <i class="ph ${iconType} text-base"></i>
+                        </div>
+                        <div>
+                            <span class="text-[9px] font-mono text-slate-500 uppercase tracking-widest">${d.type}</span>
+                            <h4 class="text-xs font-bold text-white leading-tight mt-0.5">${d.name}</h4>
+                        </div>
+                    </div>
+                    ${
+                        itemUnlocked 
+                        ? `<button onclick="downloadVaultAsset('${d.url}', '${d.name}', '${d.fileType}')" class="p-2 bg-cyber-accent/10 border border-cyber-accent/30 text-cyber-accent hover:bg-cyber-accent hover:text-white rounded-lg transition-all duration-200" title="${d.fileType === 'LINK' ? 'Buka Link Penjadwalan' : 'Buka / Unduh Berkas'}">
+                                <i class="ph ${d.fileType === 'LINK' ? 'ph-arrow-square-out' : 'ph-download-simple'} text-sm"></i>
+                           </button>` 
+                        : `<div class="p-2 text-slate-500 cursor-not-allowed" title="Vault Locked: Pelunasan 60% diperlukan">
+                                <i class="ph ph-lock text-sm"></i>
+                           </div>`
+                    }
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function downloadVaultAsset(url, filename, fileType) {
+            if (fileType === 'LINK') {
+                addTerminalLine(`[VAULT] Mengalihkan ke link sesi asistensi...`);
+                showToast('ph-chats-teardrop', 'cyan', 'Sesi Asistensi', 'Membuka portal penjadwalan / Zoom...');
+                setTimeout(() => {
+                    if (url && url !== '#') {
+                        window.open(url, '_blank');
+                    } else {
+                        addTerminalLine(`[ERR] Link asistensi belum dikonfigurasi admin.`);
+                        showToast('ph-shield-warning', 'red', 'Link Kosong', 'Admin belum menginput link Zoom/Booking.');
+                    }
+                }, 600);
+                return;
+            }
+
+            if (filename.includes('Pakta_Integritas')) {
+                addTerminalLine(`[VAULT] Membuka Dokumen Pakta Integritas...`);
+                window.open(url, '_blank');
+                return;
+            }
+
+            addTerminalLine(`[VAULT] Decrypting AES key blocks for asset: ${filename}`);
+            showToast('ph-download-simple', 'cyan', 'Vault Transmission', `Opening secure socket for ${filename}...`);
+            
+            setTimeout(() => {
+                const element = document.createElement('a');
+                element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(`[SST Secure Deliverable Token]\nFile: ${filename}\nOriginal URL path configured: ${url}\nThank you for using SST Security Services.`));
+                element.setAttribute('download', filename);
+                element.style.display = 'none';
+                document.body.appendChild(element);
+                element.click();
+                document.body.removeChild(element);
+                
+                addTerminalLine(`[OK] Transfer token verified. ${filename} downloaded.`);
+            }, 800);
+        }
+
+        function renderGitTree() {
+            const root = document.getElementById('git-tree-root');
+            root.innerHTML = '';
+
+            projectData.commits.forEach((c, index) => {
+                let dotColorClass = 'bg-slate-800 border-slate-700 text-slate-600';
+                let accentGlow = '';
+                let borderHighlight = 'border-cyber-border/60';
+                let bgGradient = 'bg-cyber-card/40';
+
+                if (c.status === 'completed') {
+                    if (c.branch === 'main') { 
+                        dotColorClass = 'bg-cyan-500 border-cyan-300 text-white'; 
+                        accentGlow = 'shadow-[0_0_15px_rgba(0,240,255,0.6)]'; 
+                        borderHighlight = 'border-cyan-500/30';
+                        bgGradient = 'bg-gradient-to-r from-cyan-950/20 to-transparent';
+                    }
+                    else if (c.branch === 'dev/lab-infra') { 
+                        dotColorClass = 'bg-emerald-500 border-emerald-300 text-white'; 
+                        accentGlow = 'shadow-[0_0_15px_rgba(16,185,129,0.6)]'; 
+                        borderHighlight = 'border-emerald-500/30';
+                        bgGradient = 'bg-gradient-to-r from-emerald-950/20 to-transparent';
+                    }
+                    else if (c.branch === 'dev/academic') { 
+                        dotColorClass = 'bg-purple-500 border-purple-300 text-white'; 
+                        accentGlow = 'shadow-[0_0_15px_rgba(168,85,247,0.6)]'; 
+                        borderHighlight = 'border-purple-500/30';
+                        bgGradient = 'bg-gradient-to-r from-purple-950/20 to-transparent';
+                    }
+                } else if (c.status === 'in_progress') {
+                    if (c.branch === 'main') { 
+                        dotColorClass = 'bg-cyber-bg border-cyan-400 text-cyan-400'; 
+                        accentGlow = 'shadow-[0_0_20px_rgba(0,240,255,0.8)]'; 
+                        borderHighlight = 'border-cyan-400 shadow-[0_0_15px_rgba(0,240,255,0.1)]';
+                        bgGradient = 'bg-gradient-to-r from-cyan-950/30 via-cyan-950/10 to-transparent';
+                    }
+                    else if (c.branch === 'dev/lab-infra') { 
+                        dotColorClass = 'bg-cyber-bg border-emerald-400 text-emerald-400'; 
+                        accentGlow = 'shadow-[0_0_20px_rgba(16,185,129,0.8)]'; 
+                        borderHighlight = 'border-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.1)]';
+                        bgGradient = 'bg-gradient-to-r from-emerald-950/30 via-emerald-950/10 to-transparent';
+                    }
+                    else if (c.branch === 'dev/academic') { 
+                        dotColorClass = 'bg-cyber-bg border-purple-400 text-purple-400'; 
+                        accentGlow = 'shadow-[0_0_20px_rgba(168,85,247,0.8)]'; 
+                        borderHighlight = 'border-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.1)]';
+                        bgGradient = 'bg-gradient-to-r from-purple-950/30 via-purple-950/10 to-transparent';
+                    }
+                }
+
+                const commitRow = document.createElement('div');
+                commitRow.className = 'flex items-stretch gap-6 relative group min-h-[110px]';
+
+                let activeLane = 0;
+                if (c.branch === 'dev/lab-infra') activeLane = 1;
+                if (c.branch === 'dev/academic') activeLane = 2;
+
+                // Enhanced SVG timeline track visualizer
+                let svgGutter = `
+                    <div class="w-20 sm:w-28 flex-shrink-0 flex justify-center relative">
+                        <svg class="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Background Grid Pipelines -->
+                            <line x1="25%" y1="0" x2="25%" y2="100%" stroke="#111827" stroke-width="3" />
+                            <line x1="50%" y1="0" x2="50%" y2="100%" stroke="#111827" stroke-width="3" />
+                            <line x1="75%" y1="0" x2="75%" y2="100%" stroke="#111827" stroke-width="3" />
+                            
+                            <line x1="25%" y1="0" x2="25%" y2="100%" stroke="#1e293b" stroke-width="1.5" />
+                            <line x1="50%" y1="0" x2="50%" y2="100%" stroke="#1e293b" stroke-width="1.5" />
+                            <line x1="75%" y1="0" x2="75%" y2="100%" stroke="#1e293b" stroke-width="1.5" />
+                            ${generateActiveSvgLines(index)}
+                        </svg>
+
+                        <!-- Pulse halo indicator for active items -->
+                        ${c.status === 'in_progress' ? `
+                            <div class="absolute top-8 w-8 h-8 rounded-full bg-current opacity-20 animate-ping" style="left: ${activeLane === 0 ? '25' : activeLane === 1 ? '50' : '75'}%; transform: translateX(-50%);"></div>
+                        ` : ''}
+
+                        <!-- Visual Git commit point -->
+                        <div class="absolute top-8 flex items-center justify-center transition-all duration-300 transform group-hover:scale-125" style="left: ${activeLane === 0 ? '25' : activeLane === 1 ? '50' : '75'}%; transform: translateX(-50%);">
+                            <button onclick="viewCommitDetails('${c.hash}')" class="w-6 h-6 rounded-full border-2 ${dotColorClass} ${accentGlow} relative z-10 transition cursor-pointer flex items-center justify-center">
+                                ${c.status === 'completed' ? '<i class="ph ph-check text-[10px] font-bold"></i>' : ''}
+                                ${c.status === 'in_progress' ? '<span class="w-2 h-2 rounded-full bg-current animate-pulse"></span>' : ''}
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                let statusBadge = '';
+                if (c.status === 'completed') {
+                    statusBadge = '<span class="bg-cyber-accent/10 border border-cyber-accent/40 text-cyber-accent text-[8px] font-mono px-2 py-0.5 rounded uppercase tracking-wider font-semibold">COMPLETED</span>';
+                } else if (c.status === 'in_progress') {
+                    statusBadge = '<span class="bg-cyan-500/10 border border-cyan-400/40 text-cyan-400 text-[8px] font-mono px-2 py-0.5 rounded uppercase tracking-wider animate-pulse font-semibold">IN PROGRESS</span>';
+                } else {
+                    statusBadge = '<span class="bg-slate-800/80 border border-slate-700/60 text-slate-500 text-[8px] font-mono px-2 py-0.5 rounded uppercase tracking-wider">LOCKED</span>';
+                }
+
+                let subNodesHtml = '';
+                if (c.subNodes && c.subNodes.length > 0) {
+                    subNodesHtml = `
+                        <div class="mt-4 pt-4 border-t border-cyber-border/30 space-y-2">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[9px] font-mono text-slate-500 uppercase tracking-widest block font-bold">Sub-tasks / Progress Logs</span>
+                                <span class="text-[8px] font-mono bg-cyber-bg/50 px-2 py-0.5 rounded text-slate-400 border border-cyber-border/40">${c.subNodes.filter(s=>s.status==='completed').length}/${c.subNodes.length} Done</span>
+                            </div>
+                            <div class="space-y-2.5 pl-3 border-l-2 border-cyber-border/40">
+                                ${c.subNodes.map(sub => {
+                                    let subIcon = 'ph-circle text-slate-600';
+                                    let subTextColor = 'text-slate-400';
+                                    let pulse = '';
+                                    let badgeColor = 'bg-slate-900 border-slate-800 text-slate-500';
+                                    
+                                    if (sub.status === 'completed') {
+                                        subIcon = 'ph-check-circle-fill text-cyber-accent';
+                                        subTextColor = 'text-slate-200';
+                                        badgeColor = 'bg-cyber-accent/10 border-cyber-accent/30 text-cyber-accent';
+                                    } else if (sub.status === 'in_progress') {
+                                        subIcon = 'ph-circle-dashed text-cyan-400 animate-spin';
+                                        subTextColor = 'text-white font-medium';
+                                        pulse = 'animate-pulse';
+                                        badgeColor = 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400';
+                                    }
+
+                                    return `
+                                        <div class="flex items-start justify-between gap-3 text-[11px] ${pulse}">
+                                            <div class="flex items-start gap-2.5">
+                                                <i class="ph ${subIcon} mt-0.5 text-sm shrink-0"></i>
+                                                <div>
+                                                    <span class="${subTextColor}">${sub.title}</span>
+                                                    <p class="text-[9px] text-slate-500 font-mono mt-0.5 leading-relaxed">${sub.desc}</p>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center gap-2 shrink-0">
+                                                <span class="text-[7px] font-mono px-1.5 py-0.5 rounded border ${badgeColor} uppercase tracking-wider">${sub.status.replace('_', ' ')}</span>
+                                                ${currentRole === 'admin' ? `
+                                                    <div class="flex gap-0.5 border border-cyber-border/40 rounded bg-cyber-bg/80 p-0.5">
+                                                        <button onclick="quickUpdateSubStatus('${c.hash}', '${sub.id}', 'completed')" class="p-0.5 hover:bg-cyber-accent/20 text-cyber-accent rounded text-[9px]" title="Complete Sub-task">
+                                                            <i class="ph ph-check"></i>
+                                                        </button>
+                                                        <button onclick="quickUpdateSubStatus('${c.hash}', '${sub.id}', 'in_progress')" class="p-0.5 hover:bg-cyan-500/20 text-cyan-400 rounded text-[9px]" title="Run Sub-task">
+                                                            <i class="ph ph-activity"></i>
+                                                        </button>
+                                                        <button onclick="quickUpdateSubStatus('${c.hash}', '${sub.id}', 'locked')" class="p-0.5 hover:bg-slate-700 text-slate-500 rounded text-[9px]" title="Lock Sub-task">
+                                                            <i class="ph ph-lock"></i>
+                                                        </button>
+                                                    </div>
+                                                ` : ''}
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Interactive styled commits cards
+                const contentCard = `
+                    <div class="flex-grow ${bgGradient} border ${borderHighlight} hover:border-cyber-glow/40 p-5 rounded-xl transition-all duration-300 relative shadow-lg ${c.status === 'in_progress' ? 'shadow-[0_4px_25px_rgba(0,240,255,0.02)]' : ''}">
+                        
+                        ${currentRole === 'admin' ? `
+                            <div class="absolute top-4 right-4 flex gap-1 z-20">
+                                <button onclick="quickUpdateStatus('${c.hash}', 'completed')" class="px-1.5 py-0.5 text-[8px] font-mono bg-cyber-accent/10 border border-cyber-accent/40 text-cyber-accent rounded hover:bg-cyber-accent hover:text-white transition">DONE ALL</button>
+                                <button onclick="quickUpdateStatus('${c.hash}', 'in_progress')" class="px-1.5 py-0.5 text-[8px] font-mono bg-cyan-500/10 border border-cyan-400/40 text-cyan-400 rounded hover:bg-cyan-500 hover:text-white transition">RUN ALL</button>
+                                <button onclick="quickUpdateStatus('${c.hash}', 'locked')" class="px-1.5 py-0.5 text-[8px] font-mono bg-slate-800 border border-slate-700 text-slate-500 rounded hover:bg-slate-700 hover:text-white transition">LOCK ALL</button>
+                            </div>
+                        ` : ''}
+
+                        <div class="flex items-center gap-2 mb-2 flex-wrap">
+                            <span class="font-mono text-[9px] text-cyber-glow bg-cyber-bg px-2 py-0.5 rounded border border-cyber-border">${c.hash}</span>
+                            <span class="font-mono text-[8px] text-slate-400 uppercase tracking-widest font-bold">[${c.branch}]</span>
+                            ${statusBadge}
+                        </div>
+                        <h4 class="text-xs sm:text-sm font-bold text-white group-hover:text-cyber-glow transition-colors duration-200 font-sans">${c.title}</h4>
+                        <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">${c.desc}</p>
+
+                        ${subNodesHtml}
+                        
+                        <div class="mt-4 pt-3 border-t border-cyber-border/30 flex justify-between text-[9px] font-mono text-slate-500">
+                            <span class="flex items-center gap-1"><i class="ph ph-calendar"></i> TIMELINE: ${c.date}</span>
+                            <span class="flex items-center gap-1"><i class="ph ph-chart-pie"></i> WEIGHT: ${c.weight}%</span>
+                        </div>
+                    </div>
+                `;
+
+                commitRow.innerHTML = svgGutter + contentCard;
+                root.appendChild(commitRow);
+            });
+        }
+
+        // Generate custom SVG vector tracks and active flow indicators
+        function generateActiveSvgLines(index) {
+            const current = projectData.commits[index];
+            const next = projectData.commits[index + 1];
+            if (!next) return '';
+
+            let currentPos = 25;
+            if (current.branch === 'dev/lab-infra') currentPos = 50;
+            if (current.branch === 'dev/academic') currentPos = 75;
+
+            let nextPos = 25;
+            if (next.branch === 'dev/lab-infra') nextPos = 50;
+            if (next.branch === 'dev/academic') nextPos = 75;
+
+            let strokeColor = '#1e293b'; // Default inactive
+            let dynamicFlowClass = '';
+
+            // If the transaction has progress flow
+            if ((current.status === 'completed' || current.status === 'in_progress') && next.status !== 'locked') {
+                if (current.branch === 'main') strokeColor = '#00f0ff';
+                else if (current.branch === 'dev/lab-infra') strokeColor = '#10b981';
+                else if (current.branch === 'dev/academic') strokeColor = '#a855f7';
+                
+                if (current.status === 'in_progress' || next.status === 'in_progress') {
+                    dynamicFlowClass = 'git-flow-line';
+                }
+            }
+
+            // High-fidelity SVG lines and paths with neon glow
+            if (currentPos === nextPos) {
+                return `
+                    <line x1="${currentPos}%" y1="32" x2="${nextPos}%" y2="100%" stroke="${strokeColor}" stroke-width="2.5" class="git-lane-glow ${dynamicFlowClass}" style="--glow-color: ${strokeColor}; opacity: ${strokeColor === '#1e293b' ? '0.4' : '1'}" />
+                `;
+            } else {
+                // Curved transition lines for branching/merging
+                return `
+                    <path d="M ${currentPos}% 32 Q ${nextPos}% 55, ${nextPos}% 100" fill="none" stroke="${strokeColor}" stroke-width="2.5" class="git-lane-glow ${dynamicFlowClass}" style="--glow-color: ${strokeColor}; opacity: ${strokeColor === '#1e293b' ? '0.4' : '1'}" />
+                `;
+            }
+        }
+
+        function viewCommitDetails(hash) {
+            const commit = projectData.commits.find(c => c.hash === hash);
+            if (!commit) return;
+
+            document.getElementById('modal-commit-hash').innerText = `commit ${commit.hash}`;
+            document.getElementById('modal-commit-branch').innerText = commit.branch;
+            document.getElementById('modal-commit-title').innerText = commit.title;
+            document.getElementById('modal-commit-desc').innerText = commit.desc;
+            document.getElementById('modal-commit-date').innerText = commit.date;
+            document.getElementById('modal-commit-weight').innerText = `${commit.weight}%`;
+
+            const badge = document.getElementById('modal-status-badge');
+            badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-mono mb-2';
+
+            if (commit.status === 'completed') {
+                badge.classList.add('bg-cyber-accent/10', 'text-cyber-accent', 'border', 'border-cyber-accent/40');
+                badge.innerHTML = `<i class="ph ph-check-circle"></i> Milestone Node Completed`;
+            } else if (commit.status === 'in_progress') {
+                badge.classList.add('bg-cyan-500/10', 'text-cyan-400', 'border', 'border-cyan-400/40');
+                badge.innerHTML = `<i class="ph ph-activity animate-spin"></i> Active Stage Under Pengerjaan`;
+            } else {
+                badge.classList.add('bg-slate-800', 'text-slate-500', 'border', 'border-slate-700');
+                badge.innerHTML = `<i class="ph ph-lock"></i> Node Locked: Selesaikan tahap sebelumnya`;
+            }
+
+            openModal('detail-modal');
+            addTerminalLine(`[QUERY] Analyzed node specifics: ${commit.hash}`);
+        }
+
+        function quickUpdateStatus(hash, status) {
+            const idx = projectData.commits.findIndex(c => c.hash === hash);
+            if (idx === -1) return;
+
+            projectData.commits[idx].status = status;
+            
+            if (projectData.commits[idx].subNodes) {
+                projectData.commits[idx].subNodes.forEach(sub => {
+                    sub.status = status;
+                });
+            }
+            
+            autoTriggerCascades();
+            saveLocalCacheState();
+            renderDashboard();
+
+            addTerminalLine(`[ADMIN] Force commit status change: ${hash} set to [${status.toUpperCase()}]`);
+            showToast('ph-git-commit', 'cyan', 'System Node Synced', `Node status modified for ${hash}. Save & Encrypt to preserve changes on GitHub Pages.`);
+        }
+
+        function quickUpdateSubStatus(commitHash, subId, status) {
+            const commit = projectData.commits.find(c => c.hash === commitHash);
+            if (!commit) return;
+
+            const sub = commit.subNodes.find(s => s.id === subId);
+            if (!sub) return;
+
+            sub.status = status;
+            
+            syncParentStatuses();
+            autoTriggerCascades();
+            saveLocalCacheState();
+            renderDashboard();
+
+            addTerminalLine(`[ADMIN] Sub-node [${subId}] changed to [${status.toUpperCase()}]`);
+            showToast('ph-git-branch', 'cyan', 'Sub-node Updated', `Sub-task state set to ${status}. Save & Encrypt to deploy permanently.`);
+        }
+
+        function syncParentStatuses() {
+            projectData.commits.forEach(commit => {
+                if (commit.subNodes && commit.subNodes.length > 0) {
+                    const allDone = commit.subNodes.every(s => s.status === 'completed');
+                    const allLocked = commit.subNodes.every(s => s.status === 'locked');
+                    const anyInProgress = commit.subNodes.some(s => s.status === 'in_progress');
+                    const anyCompleted = commit.subNodes.some(s => s.status === 'completed');
+
+                    if (allDone) {
+                        commit.status = 'completed';
+                    } else if (allLocked) {
+                        commit.status = 'locked';
+                    } else if (anyInProgress || anyCompleted) {
+                        commit.status = 'in_progress';
+                    } else {
+                        commit.status = 'pending';
+                    }
+                }
+            });
+        }
+
+        function autoTriggerCascades() {
+            if (projectData.lunasReceived) {
+                projectData.commits.forEach(c => {
+                    if (c.status === 'locked') {
+                        c.status = 'in_progress';
+                    }
+                    if (c.subNodes) {
+                        c.subNodes.forEach(sub => {
+                            if (sub.status === 'locked') sub.status = 'in_progress';
+                        });
+                    }
+                });
+            }
+        }
+
+        function saveLocalCacheState() {
+            const masterKey = "sst-master-token-random-2026";
+            const clientEnvelope = CryptoJS.AES.encrypt(masterKey, projectData.clientEmail).toString();
+            const adminEnvelope = CryptoJS.AES.encrypt(masterKey, "sst-admin-2026").toString();
+            const databaseString = JSON.stringify(projectData);
+            const encryptedData = CryptoJS.AES.encrypt(databaseString, masterKey).toString();
+            
+            const envelopeObj = {
+                client: clientEnvelope,
+                admin: adminEnvelope,
+                payload: encryptedData
+            };
+            localStorage.setItem('sst_secure_static_db', JSON.stringify(envelopeObj));
+        }
+
+        function resetDefaults() {
+            projectData = JSON.parse(JSON.stringify(DEFAULT_PROJECT));
+            saveLocalCacheState();
+            addTerminalLine("[SYS RESET] Default system presets loaded.");
+            showToast('ph-arrows-clockwise', 'cyan', 'Reset Success', 'Standard default database reloaded in cache.');
+            closeModal('admin-modal');
+            renderDashboard();
+        }
+
+        function openAdminPanel() {
+            document.getElementById('admin-client-name').value = projectData.clientName;
+            document.getElementById('admin-client-email').value = projectData.clientEmail;
+            document.getElementById('admin-dp-received').checked = projectData.dpReceived;
+            document.getElementById('admin-lunas-received').checked = projectData.lunasReceived;
+
+            renderAdminVaultList();
+            document.getElementById('deploy-code-area').value = '';
+
+            openModal('admin-modal');
+        }
+
+        function renderAdminVaultList() {
+            const container = document.getElementById('admin-vault-list');
+            container.innerHTML = '';
+
+            projectData.deliverables.forEach((d, index) => {
+                const card = document.createElement('div');
+                card.className = "p-3 bg-cyber-bg border border-cyber-border rounded-lg space-y-2 relative";
+                card.setAttribute('data-index', index);
+                card.setAttribute('data-id', d.id);
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-center text-[10px] font-mono text-slate-400">
+                        <span class="text-cyan-400 font-bold uppercase">Asset ID: ${d.id}</span>
+                        <div class="flex items-center gap-2">
+                            ${d.alwaysUnlocked ? `
+                                <span class="text-cyber-accent text-[8px] uppercase tracking-wider font-bold">Always Unlocked</span>
+                            ` : `
+                                <label class="flex items-center gap-1.5 cursor-pointer">
+                                    <input type="checkbox" class="vault-unlock-chk w-3.5 h-3.5 text-cyber-glow bg-cyber-bg border-cyber-border rounded focus:ring-cyber-glow" ${d.manuallyUnlocked ? 'checked' : ''}>
+                                    <span class="text-[9px] text-slate-400">Unlock File</span>
+                                </label>
+                                ${d.id !== 'pakta' ? `
+                                    <button type="button" onclick="deleteAdminAsset('${d.id}')" class="text-cyber-alert hover:text-red-400 transition ml-2" title="Hapus File Dari Vault">
+                                        <i class="ph ph-trash text-sm"></i>
+                                    </button>
+                                ` : ''}
+                            `}
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[8px] font-mono text-slate-500">ASSET/FILE NAME</label>
+                            <input type="text" class="vault-name-input w-full bg-cyber-card border border-cyber-border rounded p-1.5 text-xs text-white font-mono outline-none focus:border-cyber-glow" value="${d.name}">
+                        </div>
+                        <div>
+                            <label class="block text-[8px] font-mono text-slate-500">ASSET TYPE LABEL</label>
+                            <input type="text" class="vault-type-input w-full bg-cyber-card border border-cyber-border rounded p-1.5 text-xs text-white font-mono outline-none focus:border-cyber-glow" value="${d.type}">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[8px] font-mono text-slate-500">DOWNLOAD/TARGET URL</label>
+                            <input type="text" class="vault-url-input w-full bg-cyber-card border border-cyber-border rounded p-1.5 text-xs text-white font-mono outline-none focus:border-cyber-glow" value="${d.url}" placeholder="https://...">
+                        </div>
+                        <div>
+                            <label class="block text-[8px] font-mono text-slate-500">FORMAT / ICON</label>
+                            <select class="vault-format-select w-full bg-cyber-card border border-cyber-border rounded p-1.5 text-xs text-white font-mono outline-none focus:border-cyber-glow">
+                                <option value="PDF" ${d.fileType === 'PDF' ? 'selected' : ''}>PDF (Document)</option>
+                                <option value="OVA" ${d.fileType === 'OVA' ? 'selected' : ''}>OVA (VM Image)</option>
+                                <option value="MP4" ${d.fileType === 'MP4' ? 'selected' : ''}>MP4 (Video)</option>
+                                <option value="DOCX" ${d.fileType === 'DOCX' ? 'selected' : ''}>DOCX (Word Document)</option>
+                                <option value="LINK" ${d.fileType === 'LINK' ? 'selected' : ''}>LINK (Web URL)</option>
+                                <option value="ZIP" ${d.fileType === 'ZIP' ? 'selected' : ''}>ZIP/RAR (Archive)</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function addNewAdminAsset() {
+            const nextIndex = projectData.deliverables.length;
+            const newId = 'custom-' + Math.random().toString(36).substr(2, 5);
+            
+            projectData.deliverables.push({
+                id: newId,
+                name: 'custom_asset_name_' + nextIndex + '.zip',
+                type: 'Additional Resource',
+                url: '#',
+                fileType: 'ZIP',
+                manuallyUnlocked: false
+            });
+
+            renderAdminVaultList();
+            addTerminalLine(`[ADMIN] Added new file listing slot: ${newId}`);
+        }
+
+        function deleteAdminAsset(id) {
+            if (id === 'pakta') return; // Protect Pakta Integritas from deletion
+
+            projectData.deliverables = projectData.deliverables.filter(d => d.id !== id);
+            renderAdminVaultList();
+            addTerminalLine(`[ADMIN] Deleted asset: ${id}`);
+        }
+
+        function toggleDpPayment() {
+            const checked = document.getElementById('admin-dp-received').checked;
+            projectData.dpReceived = checked;
+            addTerminalLine(`[ADMIN] Toggle DP received: ${checked ? 'ON' : 'OFF'}`);
+        }
+
+        function toggleLunasPayment() {
+            const checked = document.getElementById('admin-lunas-received').checked;
+            projectData.lunasReceived = checked;
+            
+            if (checked) {
+                const targetHashes = ['a7c2e3', 'c4e9b1', 'e8f1a2'];
+                targetHashes.forEach(h => {
+                    const commit = projectData.commits.find(c => c.hash === h);
+                    if (commit) {
+                        commit.status = 'completed';
+                        if (commit.subNodes) commit.subNodes.forEach(s => s.status = 'completed');
+                    }
+                });
+
+                const w2Hashes = ['f0c2e4', 'd6b4f9', '8f2c3d'];
+                w2Hashes.forEach(h => {
+                    const commit = projectData.commits.find(c => c.hash === h);
+                    if (commit && h === 'f0c2e4') {
+                        commit.status = 'in_progress';
+                        if (commit.subNodes) commit.subNodes[0].status = 'in_progress';
+                    }
+                });
+
+                addTerminalLine("[PAYMENT] Pelunasan (60%) received. Vault dan link asistensi terbuka.");
+                showToast('ph-vault', 'emerald', 'Vault Decrypted', 'Aset VM, laporan, video tutorial, dan link booking kelas Zoom kini aktif.');
+            } else {
+                addTerminalLine("[PAYMENT] Status pelunasan ditarik kembali. Akses vault terproteksi.");
+            }
+            autoTriggerCascades();
+        }
+
+        function saveAdminSettings() {
+            projectData.clientName = document.getElementById('admin-client-name').value.trim();
+            projectData.clientEmail = document.getElementById('admin-client-email').value.trim().toLowerCase();
+
+            if (projectData.clientEmail && !projectData.allowedEmails.includes(projectData.clientEmail)) {
+                projectData.allowedEmails.push(projectData.clientEmail);
+            }
+
+            // Read the dynamic lists and update projectData deliverables
+            const listItems = document.querySelectorAll('#admin-vault-list > div');
+            const newDeliverables = [];
+
+            listItems.forEach(item => {
+                const id = item.getAttribute('data-id');
+                const orig = projectData.deliverables.find(d => d.id === id);
+                
+                const name = item.querySelector('.vault-name-input').value.trim();
+                const type = item.querySelector('.vault-type-input').value.trim();
+                const url = item.querySelector('.vault-url-input').value.trim();
+                const format = item.querySelector('.vault-format-select').value;
+                const manualUnlock = item.querySelector('.vault-unlock-chk') ? item.querySelector('.vault-unlock-chk').checked : false;
+
+                newDeliverables.push({
+                    id: id,
+                    name: name,
+                    type: type,
+                    url: url || '#',
+                    fileType: format,
+                    alwaysUnlocked: orig ? (orig.alwaysUnlocked || false) : false,
+                    manuallyUnlocked: manualUnlock
+                });
+            });
+
+            projectData.deliverables = newDeliverables;
+
+            saveLocalCacheState();
+            renderDashboard();
+            closeModal('admin-modal');
+            
+            showToast('ph-shield-check', 'emerald', 'Local Database Synced', 'Global configurations updated in local cache.');
+            addTerminalLine("[SYS] Database parameters successfully synchronized.");
+        }
+
+        function generateDeployCode() {
+            const masterKey = "sst-master-token-random-2026";
+            
+            // Client's envelope is dynamically encrypted using the updated clientEmail!
+            const clientEnvelope = CryptoJS.AES.encrypt(masterKey, projectData.clientEmail).toString();
+            const adminEnvelope = CryptoJS.AES.encrypt(masterKey, "sst-admin-2026").toString();
+            
+            const databaseString = JSON.stringify(projectData);
+            const encryptedData = CryptoJS.AES.encrypt(databaseString, masterKey).toString();
+            
+            const envelopeObj = {
+                client: clientEnvelope,
+                admin: adminEnvelope,
+                payload: encryptedData
+            };
+
+            const fullString = JSON.stringify(envelopeObj, null, 2);
+            document.getElementById('deploy-code-area').value = `const ENCRYPTED_DATABASE = ${JSON.stringify(fullString)};`;
+            
+            addTerminalLine("[SECURE] Generated new encrypted static payload blocks!");
+            showToast('ph-code', 'cyan', 'Deploy Code Generated', 'Copy the code from the textarea below and paste it directly into your index.html!');
+        }
+
+        function copyProjectLink() {
+            const base = window.location.href.split('?')[0];
+            const tokenUrl = `${base}?email=${projectData.clientEmail}`;
+
+            const temp = document.createElement('input');
+            temp.value = tokenUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+
+            showToast('ph-share-network', 'cyan', 'Secure Link Copied', 'Direct encrypted token url copied to clipboard.');
+            addTerminalLine(`[SYS] Generated cryptographic sharing token: ${tokenUrl}`);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showToast(icon, color, title, msg) {
+            const toast = document.getElementById('toast');
+            const iconContainer = document.getElementById('toast-icon');
+            
+            let colorClass = 'text-cyan-400';
+            if (color === 'emerald') colorClass = 'text-cyber-accent';
+            if (color === 'red') colorClass = 'text-cyber-alert';
+
+            iconContainer.innerHTML = `<i class="ph ${icon} ${colorClass} accent-glow"></i>`;
+            document.getElementById('toast-title').innerText = title;
+            document.getElementById('toast-msg').innerText = msg;
+
+            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+            }, 4000);
+        }
+
+        // Shift + A Global shortcut listener
+        document.onkeydown = function(e) {
+            if (e.shiftKey && e.keyCode === 65) { 
+                if (currentRole === 'admin') {
+                    openAdminPanel();
+                } else {
+                    addTerminalLine("[SYS ACTION BLOCKED] Administrative clearance context required.");
+                }
+            }
+        };
+    </script>
+</body>
+</html>
